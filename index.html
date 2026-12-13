@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neon Portal Hub</title>
+<meta name="claude:search" content="Neon portal page with a table of seven links. Clicking a title opens its page inside a full-screen portal with AI voice, sound effects, background music and a starfield.">
+<style>
+:root{--bg:#05030f;--text:#eaf6ff}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden}
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+main{position:relative;z-index:1;min-height:100vh;padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px);display:flex;flex-direction:column;align-items:center}
+h1{font-size:clamp(1.4rem,4.5vw,2.4rem);margin:28px 0 6px;text-align:center;color:#fff;text-shadow:0 0 12px #0ff,0 0 30px #0ff}
+.sub{opacity:.7;margin:0 0 18px;text-align:center}
+.controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:18px}
+.ghost{padding:9px 16px;border-radius:999px;border:2px solid #f0f;background:transparent;color:#f0f;font-weight:700;cursor:pointer;transition:box-shadow 2s ease,color 2s ease,background 2s ease;text-decoration:none}
+.ghost:hover,.ghost.on{color:#fff;background:rgba(255,0,255,.18);box-shadow:0 0 18px #f0f,0 0 40px rgba(255,0,255,.5)}
+.tbl-wrap{width:100%;max-width:840px;perspective:1200px}
+table{width:100%;border-collapse:separate;border-spacing:0 12px}
+thead th{text-align:left;color:#9fdcff;font-size:.85rem;letter-spacing:.12em;text-transform:uppercase;padding:0 8px 4px}
+td{padding:0}
+.neon-btn{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:16px 20px;background:rgba(10,8,30,.75);border:2px solid var(--c);border-radius:14px;color:var(--c);font:600 1rem system-ui,sans-serif;cursor:pointer;text-align:left;
+  box-shadow:0 0 6px color-mix(in srgb,var(--c) 45%,transparent);
+  transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+  transition:box-shadow 2s ease,color 2s ease,background 2s ease,text-shadow 2s ease,border-color 2s ease,transform .4s ease;
+  -webkit-tap-highlight-color:transparent;transform-style:preserve-3d}
+.neon-btn:hover,.neon-btn:focus-visible{color:#fff;background:color-mix(in srgb,var(--c) 14%,#05030f);border-color:#fff;
+  text-shadow:0 0 8px var(--c),0 0 22px var(--c);
+  box-shadow:0 0 18px var(--c),0 0 42px color-mix(in srgb,var(--c) 60%,transparent),inset 0 0 14px color-mix(in srgb,var(--c) 40%,transparent);outline:none}
+.neon-btn::before{content:"";position:absolute;inset:-2px;border-radius:16px;background:linear-gradient(110deg,transparent 30%,color-mix(in srgb,var(--c) 70%,transparent) 50%,transparent 70%);background-size:250% 100%;background-position:150% 0;opacity:0;pointer-events:none;transition:opacity 2s ease,background-position 2s ease}
+.neon-btn:hover::before{opacity:1;background-position:-50% 0}
+.label{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.num{flex:0 0 auto;font-size:.8rem;padding:4px 9px;border-radius:8px;border:1px solid var(--c);opacity:.9}
+.title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arrow{flex:0 0 auto;font-size:1.1rem;transition:transform 2s ease}
+.neon-btn:hover .arrow{transform:translateX(6px)}
+.hint{margin-top:18px;font-size:.85rem;opacity:.6;text-align:center}
+
+/* PORTAL */
+.portal{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;background:#000;--c:#0ff}
+.portal.open{display:flex;animation:portalIn .9s cubic-bezier(.2,.8,.2,1)}
+@keyframes portalIn{from{opacity:0;transform:perspective(900px) rotateX(18deg) scale(.9)}to{opacity:1;transform:none}}
+.portal-bar{display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(90deg,#070416,#1a0630);border-bottom:2px solid var(--c);box-shadow:0 0 20px var(--c);padding-top:calc(10px + env(safe-area-inset-top,0px))}
+.portal-title{flex:1;min-width:0;font-weight:700;color:var(--c);text-shadow:0 0 10px var(--c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbtn{padding:8px 12px;border-radius:10px;border:2px solid var(--c);background:transparent;color:var(--c);font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap;transition:box-shadow 2s ease,color 2s ease}
+.pbtn:hover{color:#fff;box-shadow:0 0 16px var(--c),0 0 36px var(--c)}
+.portal iframe{flex:1;width:100%;border:0;background:#fff}
+.portal .scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 1px,transparent 1px 3px);z-index:2}
+.portal-wrap{position:relative;flex:1;display:flex;flex-direction:column}
+.portal-wrap::after{content:"";position:absolute;left:0;right:0;height:120px;top:-120px;background:linear-gradient(transparent,color-mix(in srgb,var(--c) 25%,transparent),transparent);pointer-events:none;z-index:3;animation:sweep 2.4s linear infinite}
+@keyframes sweep{to{transform:translateY(calc(100vh + 240px))}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<main>
+  <h1>NEON PORTAL HUB</h1>
+  <p class="sub">Pindutin ang title para buksan sa loob ng portal</p>
+
+  <div class="controls">
+    <button class="ghost" id="musicBtn">♪ Music: OFF</button>
+    <button class="ghost on" id="voiceBtn">🔊 Voice: ON</button>
+    <button class="ghost on" id="sfxBtn">✦ SFX: ON</button>
+  </div>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Mga Links</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <p class="hint">Kung hindi lumabas ang page sa loob, gamitin ang "Bagong tab" button sa portal.</p>
+</main>
+
+<div class="portal" id="portal" aria-modal="true" role="dialog">
+  <div class="portal-wrap">
+    <div class="portal-bar">
+      <div class="portal-title" id="ptitle"></div>
+      <a class="pbtn" id="openNew" target="_blank" rel="noopener">Bagong tab ↗</a>
+      <button class="pbtn" id="closeBtn">✕ Close</button>
+    </div>
+    <iframe id="frame" allow="autoplay; fullscreen" referrerpolicy="no-referrer-when-downgrade"></iframe>
+  </div>
+</div>
+
+<script>
+/* ========== DATA: palitan dito kung gusto mong iba ang titles ========== */
+const LINKS = [
+  {title:"Part 1: Ebenezer Resident Evil Torres Farm 46 Attractions", url:"https://ragesband1.github.io/December-13-2026-Ebenezer-Resident-Evil-Torres-Farm-46-Attractions-In-Naic-Cavite-2026-List-Part-1/", color:"#0ff"},
+  {title:"Landscape Snow Storm Blizzard", url:"https://ragesband1.github.io/December-13-2026-Landscape-New-Snow-Storm-Blizzard-Text-AI-Voices-Sound-Effects-Background-Blinks/", color:"#7dfcff"},
+  {title:"Landscape Original Animation", url:"https://ragesband1.github.io/December-13-2026-Landscape-Original-Amazing-Animation-Background-Blinks/", color:"#f0f"},
+  {title:"Landscape No Texts Just Bombs Hyperdrive", url:"https://ragesband1.github.io/December-13-2026-Landscape-No-Texts-Just-Bombs-Lighting-Saber-Hyperdrive-Animation-Background-Blinks/", color:"#ff3ea5"},
+  {title:"Ebenezer", url:"https://ragesband1.github.io/December-13-2026-Ebenezer-Background-Blinks/", color:"#39ff14"},
+  {title:"Resident Evil", url:"https://ragesband1.github.io/December-13-2026-Resident-Evil-2026-Background-Blinks/", color:"#ff4d4d"},
+  {title:"Torres Farm 2026 List Part 3", url:"https://ragesband1.github.io/December-13-2026-Torres-Farm-46-Attractions-In-Naic-Cavite-Christmas-Vacation-Trip-Background-Blinks/", color:"#ffd300"}
+];
+
+const $ = s => document.querySelector(s);
+const rowsEl = $("#rows"), portal = $("#portal"), frame = $("#frame");
+let musicOn = false, voiceOn = true, sfxOn = true, actx = null, musicTimer = null, bassTimer = null, voiceIdx = 0, voices = [];
+
+/* ========== STARFIELD (VR-style parallax) ========== */
+const cv = $("#stars"), cx = cv.getContext("2d");
+let stars = [], mouse = {x:0, y:0};
+function resizeStars(){
+  cv.width = innerWidth; cv.height = innerHeight;
+  stars = Array.from({length:200}, () => ({x:Math.random()*cv.width, y:Math.random()*cv.height, z:Math.random()*1.2+.2}));
+}
+function drawStars(){
+  cx.fillStyle = "rgba(5,3,15,.35)";
+  cx.fillRect(0,0,cv.width,cv.height);
+  cx.fillStyle = "#fff";
+  for (const s of stars){
+    s.y += s.z*0.7 + mouse.y*s.z*1.5;
+    if (s.y > cv.height || s.y < 0){ s.y = s.y < 0 ? cv.height : 0; s.x = Math.random()*cv.width; }
+    cx.globalAlpha = Math.min(1, s.z);
+    cx.fillRect(s.x + mouse.x*s.z*18, s.y, s.z*2, s.z*2);
+  }
+  cx.globalAlpha = 1;
+  requestAnimationFrame(drawStars);
+}
+addEventListener("resize", resizeStars);
+addEventListener("mousemove", e => {
+  mouse.x = (e.clientX/innerWidth - .5)*2;
+  mouse.y = (e.clientY/innerHeight - .5)*2;
+});
+resizeStars(); drawStars();
+
+/* ========== AUDIO: sound effects + music (WebAudio, walang external file) ========== */
+function AC(){
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === "suspended") actx.resume();
+  return actx;
+}
+function tone(f, d, type="sine", v=.12, when=0, slideTo=null, dest=null){
+  const a = AC(), t = a.currentTime + when;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + d);
+  g.gain.setValueAtTime(v, t);
+  g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(dest || a.destination);
+  o.start(t); o.stop(t + d + .05);
+}
+function whoosh(){
+  if (!sfxOn) return;
+  const a = AC(), len = a.sampleRate*.6;
+  const buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+  for (let i=0;i<len;i++) d[i] = (Math.random()*2-1)*(1-i/len);
+  const s = a.createBufferSource(); s.buffer = buf;
+  const f = a.createBiquadFilter(); f.type = "bandpass";
+  f.frequency.setValueAtTime(400, a.currentTime);
+  f.frequency.exponentialRampToValueAtTime(3000, a.currentTime+.5);
+  const g = a.createGain(); g.gain.value = .5;
+  s.connect(f).connect(g).connect(a.destination); s.start();
+}
+function sfxClick(){ if (sfxOn){ tone(880,.14,"square",.06,0,440); tone(1320,.08,"sine",.05,.03); } }
+function sfxHover(){ if (sfxOn) tone(1500,.05,"sine",.025); }
+function sfxClose(){ if (sfxOn) tone(440,.25,"sawtooth",.05,0,110); }
+
+const SCALE = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3];
+function startMusic(){
+  if (musicTimer) return;
+  AC();
+  musicTimer = setInterval(() => {
+    const n = SCALE[Math.floor(Math.random()*SCALE.length)];
+    tone(n, 1.4, "triangle", .05);
+    if (Math.random() < .4) tone(n*2, .8, "sine", .02, .35);
+  }, 380);
+  bassTimer = setInterval(() => tone(65.4, 2.6, "sine", .09), 2600);
+  tone(65.4, 2.6, "sine", .09);
+}
+function stopMusic(){
+  clearInterval(musicTimer); clearInterval(bassTimer);
+  musicTimer = bassTimer = null;
+}
+
+/* ========== AI VOICE (Web Speech API) ========== */
+function loadVoices(){
+  const all = speechSynthesis.getVoices();
+  const pool = all.filter(v => /^(en|fil|tl)/i.test(v.lang));
+  voices = pool.length ? pool : all;
+}
+if ("speechSynthesis" in window){
+  loadVoices();
+  speechSynthesis.onvoiceschanged = loadVoices;
+}
+function say(text){
+  if (!voiceOn || !("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance("Now opening. " + text);
+  if (voices.length){ u.voice = voices[voiceIdx % voices.length]; voiceIdx++; }
+  u.rate = .95 + Math.random()*.15;
+  u.pitch = .9 + Math.random()*.5;
+  speechSynthesis.speak(u);
+}
+
+/* ========== TABLE BUILD ========== */
+function esc(s){ return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+rowsEl.innerHTML = LINKS.map((L,i) => `
+  <tr>
+    <td>
+      <button class="neon-btn" data-i="${i}" style="--c:${L.color}">
+        <span class="label">
+          <span class="num">${String(i+1).padStart(2,"0")}</span>
+          <span class="title">${esc(L.title)}</span>
+        </span>
+        <span class="arrow">▶</span>
+      </button>
+    </td>
+  </tr>`).join("");
+
+document.querySelectorAll(".neon-btn").forEach(b => {
+  b.addEventListener("mouseenter", sfxHover);
+  b.addEventListener("focus", sfxHover);
+  b.addEventListener("mousemove", e => {
+    const r = b.getBoundingClientRect();
+    const px = (e.clientX - r.left)/r.width - .5, py = (e.clientY - r.top)/r.height - .5;
+    b.style.setProperty("--ry", (px*12)+"deg");
+    b.style.setProperty("--rx", (-py*10)+"deg");
+  });
+  b.addEventListener("mouseleave", () => {
+    b.style.setProperty("--rx","0deg"); b.style.setProperty("--ry","0deg");
+  });
+  b.addEventListener("click", () => openPortal(+b.dataset.i));
+});
+
+/* ========== PORTAL ========== */
+function openPortal(i){
+  const L = LINKS[i];
+  AC();
+  portal.style.setProperty("--c", L.color);
+  $("#ptitle").textContent = L.title;
+  $("#openNew").href = L.url;
+  frame.src = L.url;
+  portal.classList.add("open");
+  document.body.style.overflow = "hidden";
+  sfxClick(); whoosh();
+  setTimeout(() => say(L.title), 350);
+}
+function closePortal(){
+  portal.classList.remove("open");
+  frame.src = "about:blank";
+  document.body.style.overflow = "";
+  speechSynthesis && speechSynthesis.cancel();
+  sfxClose();
+}
+$("#closeBtn").addEventListener("click", closePortal);
+addEventListener("keydown", e => { if (e.key === "Escape" && portal.classList.contains("open")) closePortal(); });
+
+/* ========== TOGGLES ========== */
+$("#musicBtn").addEventListener("click", e => {
+  musicOn = !musicOn;
+  e.currentTarget.textContent = "♪ Music: " + (musicOn ? "ON" : "OFF");
+  e.currentTarget.classList.toggle("on", musicOn);
+  musicOn ? startMusic() : stopMusic();
+  sfxClick();
+});
+$("#voiceBtn").addEventListener("click", e => {
+  voiceOn = !voiceOn;
+  e.currentTarget.textContent = "🔊 Voice: " + (voiceOn ? "ON" : "OFF");
+  e.currentTarget.classList.toggle("on", voiceOn);
+  if (!voiceOn && "speechSynthesis" in window) speechSynthesis.cancel();
+  sfxClick();
+});
+$("#sfxBtn").addEventListener("click", e => {
+  sfxOn = !sfxOn;
+  e.currentTarget.textContent = "✦ SFX: " + (sfxOn ? "ON" : "OFF");
+  e.currentTarget.classList.toggle("on", sfxOn);
+  if (sfxOn) sfxClick();
+});
+</script>
+</body>
+</html>
